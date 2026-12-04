@@ -316,7 +316,7 @@ const mc=$('map').getContext('2d');
 function drawMap(){const w=168,h=220;mc.clearRect(0,0,w,h);mc.fillStyle='#0a2a44';mc.fillRect(0,0,w,h);mc.strokeStyle='#4af';mc.lineWidth=14;mc.lineCap='round';mc.beginPath();mc.moveTo(w/2,h-10);mc.lineTo(w/2,50);mc.lineTo(w/2+Math.sin(P.dist/400)*40,10);mc.stroke();mc.fillStyle='#fff';mc.beginPath();mc.moveTo(w/2,h-30);mc.lineTo(w/2-12,h-6);mc.lineTo(w/2+12,h-6);mc.closePath();mc.fill()}
 
 // ---------- game ----------
-const MAXV=100;const clock=new THREE.Clock();let flash=0,shake=0,frameN=0;
+const MAXV=125;const clock=new THREE.Clock();let flash=0,shake=0,frameN=0;
 function start(){$('start').style.display='none';running=true;
  for(const c of traffic.concat(oncoming))scene.remove(c);traffic.length=0;oncoming.length=0;
  Object.assign(P,{x:LANES[2],z:0,speed:25,lean:0,wheelie:0,stand:0,standOn:false,crashT:0,score:0,dist:0,combo:1,comboT:0});
@@ -330,7 +330,7 @@ function update(dt){
  let st=(keys['arrowright']||keys['d']||touch.r?1:0)-(keys['arrowleft']||keys['a']||touch.l?1:0);st=Math.max(-1,Math.min(1,st+touch.drag));
  const accel=(1-P.speed/(MAXV*1.05))*38+6;
  if(gas&&P.crashT<=0)P.speed+=accel*dt;else P.speed-=6*dt;if(brake)P.speed-=55*dt;
- P.speed-=P.speed*P.speed*0.00004*dt*60;if(P.crashT>0)P.crashT-=dt;P.speed=Math.max(0,Math.min(MAXV,P.speed));
+ P.speed-=P.speed*P.speed*0.0000045*dt*60;if(P.crashT>0)P.crashT-=dt;P.speed=Math.max(0,Math.min(MAXV,P.speed));
  P.wheelie+=((wantW&&P.speed>18?1:0)-P.wheelie)*Math.min(1,dt*4);if(P.wheelie>.5&&gas)P.speed=Math.min(MAXV,P.speed+4*dt);
  P.stand+=((P.standOn?1:0)-P.stand)*Math.min(1,dt*4);
  const vx=st*13*(P.speed>1?Math.min(1,P.speed/20):0);P.x+=vx*dt;P.steerV+=(st-P.steerV)*Math.min(1,dt*8);
@@ -338,17 +338,17 @@ function update(dt){
  const edge=ROADW/2+.5;if(P.x<-edge){P.x=-edge;P.speed*=1-dt*3}if(P.x>edge){P.x=edge;P.speed*=1-dt*3}
  P.z-=P.speed*dt;P.dist+=P.speed*dt;P.score+=P.speed*dt*.1*P.combo*(1+P.wheelie);
  P.comboT-=dt;if(P.comboT<=0&&P.combo>1){P.combo=1;$('combo').style.opacity=0}
- for(let i=traffic.length-1;i>=0;i--){const c=traffic[i];c.position.z-=c.userData.sp*dt;const dz=c.position.z-P.z,dx=c.position.x-P.x,hl=c.userData.L/2+.9,hw=c.userData.W/2+.35;
+ for(let i=traffic.length-1;i>=0;i--){const c=traffic[i];c.position.z-=c.userData.sp*dt;const dz=c.position.z-P.z,dx=c.position.x-P.x,hl=c.userData.L/2+.9+Math.abs(P.speed-c.userData.sp)*dt,hw=c.userData.W/2+.35;
   if(Math.abs(dz)<hl&&Math.abs(dx)<hw&&P.crashT<=0){P.crashT=1.2;P.speed*=.25;P.combo=1;P.score=Math.max(0,P.score-150);flash=.6;shake=.6;P.standOn=false;$('bS').classList.remove('on');c.userData.vx=(dx>=0?1:-1)*6;P.x-=(dx>=0?1:-1)*1.2;c.userData.crashed=true}
   if(c.userData.vx){c.position.x+=c.userData.vx*dt;c.userData.vx*=.95}
   if(!c.userData.passed&&c.position.z>P.z+hl){c.userData.passed=true;if(!c.userData.crashed&&Math.abs(dx)<4.2){P.combo=Math.min(8,P.combo+1);P.comboT=3;P.score+=50*P.combo;const cb=$('combo');cb.textContent='x'+P.combo;cb.style.opacity=1}}
-  if(c.position.z>P.z+40||c.position.z<P.z-420){scene.remove(c);traffic.splice(i,1)}}
- while(traffic.length<10)spawnCar(260+Math.random()*60);
- for(let i=oncoming.length-1;i>=0;i--){const c=oncoming[i];c.position.z-=c.userData.sp*dt;if(c.position.z>P.z+45||c.position.z<P.z-460){scene.remove(c);oncoming.splice(i,1)}}
- while(oncoming.length<6)spawnOn(280+Math.random()*120);
+  if(c.position.z>P.z+40||c.position.z<P.z-520){scene.remove(c);traffic.splice(i,1)}}
+ while(traffic.length<10)spawnCar(340+Math.random()*60);
+ for(let i=oncoming.length-1;i>=0;i--){const c=oncoming[i];c.position.z-=c.userData.sp*dt;if(c.position.z>P.z+45||c.position.z<P.z-560){scene.remove(c);oncoming.splice(i,1)}}
+ while(oncoming.length<6)spawnOn(360+Math.random()*120);
  for(const c of chunks)if(c.position.z-CH/2>P.z+CH){c.position.z=Math.min(...chunks.map(k=>k.position.z))-CH;populate(c)}
  if(eng){eng.frequency.value=55+P.speed*2.6+(gas?20:0);engGain.gain.value=.018+P.speed/MAXV*.03}
- const kmh=Math.round(P.speed/MAXV*350);$('spd').textContent=kmh;$('score').textContent=Math.floor(P.score).toLocaleString('en');drawMap();
+ const kmh=Math.round(P.speed/MAXV*500);$('spd').textContent=kmh;$('score').textContent=Math.floor(P.score).toLocaleString('en');drawMap();
  if(frameN%3===0)drawDash(kmh,P.speed<2?'N':Math.min(6,1+Math.floor(P.speed/18)),Math.min(1,(P.speed%18)/18*.6+P.speed/MAXV*.4))}
 const fpPos=new THREE.Vector3(),tpPos=new THREE.Vector3(),look=new THREE.Vector3();
 function render(dt){frameN++;const t=performance.now()/1000;
